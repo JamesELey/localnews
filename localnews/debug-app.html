@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debug - Local News & Events</title>
+    <meta name="description" content="Get local news and events for your area">
+    <meta name="theme-color" content="#2563eb">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192x192.png">
+    <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512x512.png">
+    <link rel="apple-touch-icon" href="icons/icon-192x192.png">
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        .debug-panel {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 10px;
+            border-radius: 5px;
+            font-family: monospace;
+            font-size: 12px;
+            max-width: 300px;
+            z-index: 1000;
+        }
+        .debug-log {
+            margin: 2px 0;
+            padding: 2px;
+        }
+        .debug-error { color: #ff6b6b; }
+        .debug-success { color: #51cf66; }
+        .debug-info { color: #74c0fc; }
+    </style>
+</head>
+<body>
+    <div class="debug-panel">
+        <div><strong>🐛 Debug Panel</strong></div>
+        <div id="debugLogs"></div>
+    </div>
+
+    <div class="app">
+        <header class="header">
+            <h1>Local News & Events (Debug Mode)</h1>
+            <p>Stay informed about what's happening in your area</p>
+        </header>
+
+        <main class="main">
+            <!-- Location Input Section -->
+            <section class="location-section">
+                <div class="location-input-container">
+                    <input 
+                        type="text" 
+                        id="locationInput" 
+                        placeholder="Enter your city, state, or zip code"
+                        class="location-input"
+                        value="New York"
+                    >
+                    <button id="searchBtn" class="search-btn">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="11" cy="11" r="8"></circle>
+                            <path d="m21 21-4.35-4.35"></path>
+                        </svg>
+                    </button>
+                    <button id="useLocationBtn" class="location-btn" title="Use my current location">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 2a10 10 0 0 1 10 10c0 5.5-4.5 10-10 10S2 17.5 2 12 6.5 2 12 2z"></path>
+                            <path d="m12 6-4 4 4 4"></path>
+                            <path d="m16 10-4-4"></path>
+                        </svg>
+                    </button>
+                </div>
+                <div id="locationStatus" class="location-status"></div>
+            </section>
+
+            <!-- Loading State -->
+            <div id="loadingState" class="loading-state hidden">
+                <div class="spinner"></div>
+                <p>Loading local content...</p>
+            </div>
+
+            <!-- Content Tabs -->
+            <div id="contentTabs" class="content-tabs hidden">
+                <button class="tab-btn active" data-tab="news">News</button>
+                <button class="tab-btn" data-tab="events">Events</button>
+            </div>
+
+            <!-- News Section -->
+            <section id="newsSection" class="content-section">
+                <div id="newsContainer" class="content-container"></div>
+            </section>
+
+            <!-- Events Section -->
+            <section id="eventsSection" class="content-section hidden">
+                <div id="eventsContainer" class="content-container"></div>
+            </section>
+
+            <!-- Error State -->
+            <div id="errorState" class="error-state hidden">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="15" y1="9" x2="9" y2="15"></line>
+                    <line x1="9" y1="9" x2="15" y2="15"></line>
+                </svg>
+                <h3>Something went wrong</h3>
+                <p id="errorMessage">Unable to load content for your location.</p>
+                <button id="retryBtn" class="retry-btn">Try Again</button>
+            </div>
+
+            <!-- Empty State -->
+            <div id="emptyState" class="empty-state hidden">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"></path>
+                    <circle cx="12" cy="13" r="3"></circle>
+                </svg>
+                <h3>No content found</h3>
+                <p>Try searching for a different location or check back later.</p>
+            </div>
+        </main>
+
+        <!-- Install Prompt -->
+        <div id="installPrompt" class="install-prompt hidden">
+            <div class="install-content">
+                <p>Install this app for a better experience</p>
+                <div class="install-buttons">
+                    <button id="installBtn" class="install-btn">Install</button>
+                    <button id="dismissInstallBtn" class="dismiss-btn">Not now</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="config.js"></script>
+    <script>
+        // Debug logging function
+        function debugLog(message, type = 'info') {
+            const logs = document.getElementById('debugLogs');
+            const logEntry = document.createElement('div');
+            logEntry.className = `debug-log debug-${type}`;
+            logEntry.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            logs.appendChild(logEntry);
+            
+            // Keep only last 10 logs
+            while (logs.children.length > 10) {
+                logs.removeChild(logs.firstChild);
+            }
+            
+            // Also log to console
+            console.log(`[DEBUG] ${message}`);
+        }
+
+        // Override console.log to also show in debug panel
+        const originalLog = console.log;
+        const originalError = console.error;
+        console.log = function(...args) {
+            debugLog(args.join(' '), 'info');
+            originalLog.apply(console, args);
+        };
+        console.error = function(...args) {
+            debugLog(args.join(' '), 'error');
+            originalError.apply(console, args);
+        };
+
+        // Check if CONFIG is loaded
+        window.addEventListener('load', () => {
+            debugLog('Page loaded', 'info');
+            
+            if (typeof CONFIG !== 'undefined') {
+                debugLog('CONFIG loaded successfully', 'success');
+                debugLog(`GNews API Key: ${CONFIG.NEWS_APIS.GNEWS.KEY ? 'Set' : 'Missing'}`, 'info');
+            } else {
+                debugLog('CONFIG not found!', 'error');
+            }
+        });
+
+        // Monitor for errors
+        window.addEventListener('error', (e) => {
+            debugLog(`JavaScript Error: ${e.message}`, 'error');
+        });
+
+        // Monitor for unhandled promise rejections
+        window.addEventListener('unhandledrejection', (e) => {
+            debugLog(`Unhandled Promise Rejection: ${e.reason}`, 'error');
+        });
+    </script>
+    <script src="app.js"></script>
+    <script>
+        // Register service worker
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('sw.js')
+                    .then(registration => {
+                        debugLog('Service Worker registered', 'success');
+                    })
+                    .catch(registrationError => {
+                        debugLog('Service Worker registration failed', 'error');
+                    });
+            });
+        }
+    </script>
+</body>
+</html>

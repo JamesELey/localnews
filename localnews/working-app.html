@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Local News & Events</title>
+    <meta name="description" content="Get local news and events for your area">
+    <meta name="theme-color" content="#2563eb">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192x192.png">
+    <link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512x512.png">
+    <link rel="apple-touch-icon" href="icons/icon-192x192.png">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+        }
+        
+        .search-section {
+            margin-bottom: 30px;
+        }
+        
+        .search-box {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        input[type="text"] {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+        
+        button {
+            padding: 15px 25px;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        button:hover {
+            background: #0056b3;
+        }
+        
+        .location-btn {
+            background: #28a745;
+            padding: 15px;
+        }
+        
+        .location-btn:hover {
+            background: #218838;
+        }
+        
+        .status {
+            text-align: center;
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+        
+        .status.loading {
+            background: #e3f2fd;
+            color: #1976d2;
+        }
+        
+        .status.error {
+            background: #ffebee;
+            color: #c62828;
+        }
+        
+        .status.success {
+            background: #e8f5e8;
+            color: #2e7d32;
+        }
+        
+        .news-container {
+            display: grid;
+            gap: 20px;
+        }
+        
+        .news-card {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            border-left: 4px solid #007bff;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        
+        .news-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .news-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 10px;
+        }
+        
+        .news-meta {
+            display: flex;
+            justify-content: space-between;
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+        
+        .news-description {
+            color: #555;
+            line-height: 1.5;
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        .tabs {
+            display: flex;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #eee;
+        }
+        
+        .tab {
+            padding: 10px 20px;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+        }
+        
+        .tab.active {
+            border-bottom-color: #007bff;
+            color: #007bff;
+            font-weight: bold;
+        }
+        
+        .location-status {
+            text-align: center;
+            color: #666;
+            font-size: 14px;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📰 Local News & Events</h1>
+        <p class="subtitle">Stay informed about what's happening in your area</p>
+        
+        <div class="search-section">
+            <div class="search-box">
+                <input type="text" id="locationInput" placeholder="Enter your city, state, or zip code" value="New York">
+                <button onclick="searchNews()">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <path d="m21 21-4.35-4.35"></path>
+                    </svg>
+                    Search
+                </button>
+                <button class="location-btn" onclick="getCurrentLocation()" title="Use my current location">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 2a10 10 0 0 1 10 10c0 5.5-4.5 10-10 10S2 17.5 2 12 6.5 2 12 2z"></path>
+                        <path d="m12 6-4 4 4 4"></path>
+                        <path d="m16 10-4-4"></path>
+                    </svg>
+                </button>
+            </div>
+            <div id="locationStatus" class="location-status"></div>
+            <div id="status" class="status hidden"></div>
+        </div>
+        
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab('news')">📰 News</div>
+            <div class="tab" onclick="switchTab('events')">🎫 Events</div>
+        </div>
+        
+        <div id="newsContainer" class="news-container"></div>
+        <div id="eventsContainer" class="news-container hidden"></div>
+    </div>
+
+    <script>
+        // API Configuration
+        const API_CONFIG = {
+            GNEWS_KEY: '261c87145aa2355e8c01a12458fd0498',
+            GNEWS_URL: 'https://gnews.io/api/v4/search',
+            OPENCAGE_KEY: 'YOUR_OPENCAGE_API_KEY', // You'll need to get this
+            OPENCAGE_URL: 'https://api.opencagedata.com/geocode/v1/json'
+        };
+        
+        let currentTab = 'news';
+        
+        function showStatus(message, type = 'info') {
+            const status = document.getElementById('status');
+            status.textContent = message;
+            status.className = `status ${type}`;
+            status.classList.remove('hidden');
+        }
+        
+        function hideStatus() {
+            document.getElementById('status').classList.add('hidden');
+        }
+        
+        function updateLocationStatus(message) {
+            document.getElementById('locationStatus').textContent = message;
+        }
+        
+        async function getCurrentLocation() {
+            if (!navigator.geolocation) {
+                showStatus('Geolocation is not supported by your browser', 'error');
+                return;
+            }
+            
+            updateLocationStatus('Getting your location...');
+            
+            try {
+                const position = await new Promise((resolve, reject) => {
+                    navigator.geolocation.getCurrentPosition(resolve, reject, {
+                        enableHighAccuracy: true,
+                        timeout: 10000,
+                        maximumAge: 60000
+                    });
+                });
+                
+                const { latitude, longitude } = position.coords;
+                updateLocationStatus(`Location: ${latitude.toFixed(4)}, ${longitude.toFixed(4)}`);
+                
+                // Try to get location name from coordinates
+                try {
+                    const locationName = await reverseGeocode(latitude, longitude);
+                    document.getElementById('locationInput').value = locationName;
+                    updateLocationStatus(`Location: ${locationName}`);
+                    searchNews();
+                } catch (error) {
+                    // If reverse geocoding fails, use coordinates
+                    const coordsLocation = `${latitude.toFixed(2)}, ${longitude.toFixed(2)}`;
+                    document.getElementById('locationInput').value = coordsLocation;
+                    updateLocationStatus(`Location: ${coordsLocation}`);
+                    searchNews();
+                }
+                
+            } catch (error) {
+                console.error('Geolocation error:', error);
+                showStatus('Unable to get your location. Please enter it manually.', 'error');
+                updateLocationStatus('');
+            }
+        }
+        
+        async function reverseGeocode(lat, lng) {
+            // For now, return a simple location name
+            // In a real app, you'd use the OpenCage API
+            return `${lat.toFixed(2)}, ${lng.toFixed(2)}`;
+            
+            // Uncomment this when you have an OpenCage API key:
+            /*
+            const response = await fetch(
+                `${API_CONFIG.OPENCAGE_URL}?q=${lat}+${lng}&key=${API_CONFIG.OPENCAGE_KEY}`
+            );
+            const data = await response.json();
+            
+            if (data.results && data.results.length > 0) {
+                const components = data.results[0].components;
+                return `${components.city || components.town || components.village || 'Unknown'}, ${components.state || components.country}`;
+            }
+            
+            return `${lat.toFixed(2)}, ${lng.toFixed(2)}`;
+            */
+        }
+        
+        async function searchNews() {
+            const location = document.getElementById('locationInput').value.trim();
+            if (!location) {
+                showStatus('Please enter a location', 'error');
+                return;
+            }
+            
+            showStatus('Searching for news...', 'loading');
+            
+            try {
+                const params = new URLSearchParams({
+                    q: location,
+                    lang: 'en',
+                    country: 'us',
+                    max: 10,
+                    apikey: API_CONFIG.GNEWS_KEY
+                });
+                
+                const response = await fetch(`${API_CONFIG.GNEWS_URL}?${params}`);
+                const data = await response.json();
+                
+                if (response.ok && data.articles) {
+                    showStatus(`Found ${data.articles.length} articles for ${location}`, 'success');
+                    displayNews(data.articles);
+                    displayEvents(location);
+                } else {
+                    showStatus('No news found for this location', 'error');
+                }
+            } catch (error) {
+                console.error('Search error:', error);
+                showStatus('Error searching for news. Please try again.', 'error');
+            }
+        }
+        
+        function displayNews(articles) {
+            const container = document.getElementById('newsContainer');
+            
+            if (articles.length === 0) {
+                container.innerHTML = '<p style="text-align: center; color: #666;">No news articles found.</p>';
+                return;
+            }
+            
+            container.innerHTML = articles.map(article => `
+                <div class="news-card" onclick="window.open('${article.url}', '_blank')">
+                    <div class="news-title">${article.title}</div>
+                    <div class="news-meta">
+                        <span>${article.source.name}</span>
+                        <span>${new Date(article.publishedAt).toLocaleDateString()}</span>
+                    </div>
+                    <div class="news-description">${article.description || 'No description available'}</div>
+                </div>
+            `).join('');
+        }
+        
+        function displayEvents(location) {
+            const container = document.getElementById('eventsContainer');
+            
+            // Mock events for now
+            const mockEvents = [
+                {
+                    title: `${location} Summer Music Festival`,
+                    source: 'Local Events',
+                    date: new Date(Date.now() + 86400000).toLocaleDateString(),
+                    description: `Join us for a day of live music, food trucks, and family fun in ${location}.`
+                },
+                {
+                    title: `${location} Farmers Market`,
+                    source: 'Community Events',
+                    date: new Date(Date.now() + 172800000).toLocaleDateString(),
+                    description: `Weekly farmers market featuring local produce, crafts, and live entertainment.`
+                },
+                {
+                    title: `${location} Art Walk`,
+                    source: 'Arts Council',
+                    date: new Date(Date.now() + 259200000).toLocaleDateString(),
+                    description: `Explore local galleries and meet artists during this monthly art walk event.`
+                }
+            ];
+            
+            container.innerHTML = mockEvents.map(event => `
+                <div class="news-card">
+                    <div class="news-title">${event.title}</div>
+                    <div class="news-meta">
+                        <span>${event.source}</span>
+                        <span>${event.date}</span>
+                    </div>
+                    <div class="news-description">${event.description}</div>
+                </div>
+            `).join('');
+        }
+        
+        function switchTab(tab) {
+            currentTab = tab;
+            
+            // Update tab buttons
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            // Show/hide containers
+            document.getElementById('newsContainer').classList.toggle('hidden', tab !== 'news');
+            document.getElementById('eventsContainer').classList.toggle('hidden', tab !== 'events');
+        }
+        
+        // Allow Enter key to trigger search
+        document.getElementById('locationInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                searchNews();
+            }
+        });
+        
+        // Auto-search on page load
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                searchNews();
+            }, 1000);
+        });
+    </script>
+</body>
+</html>

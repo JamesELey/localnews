@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>API Test Suite - Local News PWA</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .test-section {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .api-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        .api-status {
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .status-untested { background: #e9ecef; color: #495057; }
+        .status-success { background: #d4edda; color: #155724; }
+        .status-error { background: #f8d7da; color: #721c24; }
+        .status-loading { background: #d1ecf1; color: #0c5460; }
+        
+        input[type="text"] {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+            margin: 10px 0;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 5px;
+        }
+        button:hover { background: #0056b3; }
+        button:disabled { background: #6c757d; cursor: not-allowed; }
+        
+        .result {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 4px;
+            margin: 10px 0;
+            font-family: monospace;
+            white-space: pre-wrap;
+            font-size: 12px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .error { background: #f8d7da; color: #721c24; }
+        .success { background: #d4edda; color: #155724; }
+        .info { background: #d1ecf1; color: #0c5460; }
+        
+        .news-item, .event-item {
+            background: #f8f9fa;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 4px;
+            border-left: 4px solid #007bff;
+        }
+        .item-title {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        .item-meta {
+            color: #666;
+            font-size: 12px;
+            margin-bottom: 8px;
+        }
+        
+        .test-all-btn {
+            background: #28a745;
+            font-size: 18px;
+            padding: 15px 30px;
+        }
+        .test-all-btn:hover { background: #218838; }
+        
+        .summary {
+            background: #e7f3ff;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+        .summary h3 {
+            margin-top: 0;
+            color: #0056b3;
+        }
+    </style>
+</head>
+<body>
+    <h1>🧪 API Test Suite - Local News PWA</h1>
+    
+    <div class="summary">
+        <h3>📊 Test Summary</h3>
+        <div id="testSummary">Ready to test all APIs...</div>
+    </div>
+    
+    <div class="test-section">
+        <div class="api-header">
+            <h2>📰 News APIs</h2>
+            <button class="test-all-btn" onclick="testAllNewsAPIs()">🧪 Test All News APIs</button>
+        </div>
+        
+        <!-- GNews API -->
+        <div class="api-header">
+            <h3>GNews API</h3>
+            <span id="gnewsStatus" class="api-status status-untested">UNTESTED</span>
+        </div>
+        <p><strong>Free Tier:</strong> 100 requests/day | <a href="https://gnews.io/" target="_blank">Get API Key</a></p>
+        <input type="text" id="gnewsKey" placeholder="Enter your GNews API key" value="261c87145aa2355e8c01a12458fd0498">
+        <button onclick="testGNews()">🧪 Test GNews</button>
+        <div id="gnewsResult" class="result" style="display: none;"></div>
+        <div id="gnewsResults"></div>
+        
+        <!-- MediaStack API -->
+        <div class="api-header">
+            <h3>MediaStack API</h3>
+            <span id="mediaStackStatus" class="api-status status-untested">UNTESTED</span>
+        </div>
+        <p><strong>Free Tier:</strong> 500 requests/month | <a href="https://mediastack.com/" target="_blank">Get API Key</a></p>
+        <input type="text" id="mediaStackKey" placeholder="Enter your MediaStack API key" value="752e0534cc40637d81635306a3f13cc3">
+        <button onclick="testMediaStack()">🧪 Test MediaStack</button>
+        <div id="mediaStackResult" class="result" style="display: none;"></div>
+        <div id="mediaStackResults"></div>
+        
+        <!-- NewsData.io API -->
+        <div class="api-header">
+            <h3>NewsData.io API</h3>
+            <span id="newsDataStatus" class="api-status status-untested">UNTESTED</span>
+        </div>
+        <p><strong>Free Tier:</strong> 200 requests/day | <a href="https://newsdata.io/" target="_blank">Get API Key</a></p>
+        <input type="text" id="newsDataKey" placeholder="Enter your NewsData.io API key" value="pub_397cb5f8dfc0484abe01695c3cd63123">
+        <button onclick="testNewsData()">🧪 Test NewsData</button>
+        <div id="newsDataResult" class="result" style="display: none;"></div>
+        <div id="newsDataResults"></div>
+    </div>
+
+    <div class="test-section">
+        <div class="api-header">
+            <h2>🎫 Events APIs</h2>
+        </div>
+        
+        <!-- Eventbrite API -->
+        <div class="api-header">
+            <h3>Eventbrite API (⚠️ CORS Issues)</h3>
+            <span id="eventbriteStatus" class="api-status status-untested">UNTESTED</span>
+        </div>
+        <p><strong>Free Tier:</strong> 1000 requests/day | <strong>⚠️ Issue:</strong> CORS restrictions on localhost</p>
+        <p><strong>Note:</strong> Eventbrite requires a Private Token, not a regular API key</p>
+        <input type="text" id="eventbriteKey" placeholder="Enter your Eventbrite Private Token" value="YOUR_EVENTBRITE_API_KEY">
+        <button onclick="testEventbrite()">🧪 Test Eventbrite</button>
+        <div id="eventbriteResult" class="result" style="display: none;"></div>
+        <div id="eventbriteResults"></div>
+        
+        <!-- Alternative: Ticketmaster API -->
+        <div class="api-header">
+            <h3>Ticketmaster API (Alternative)</h3>
+            <span id="ticketmasterStatus" class="api-status status-untested">UNTESTED</span>
+        </div>
+        <p><strong>Free Tier:</strong> 5000 requests/day | <a href="https://developer-acct.ticketmaster.com/user/login" target="_blank">Get API Key</a></p>
+        <input type="text" id="ticketmasterKey" placeholder="Enter your Ticketmaster API key" value="YOUR_TICKETMASTER_API_KEY">
+        <button onclick="testTicketmaster()">🧪 Test Ticketmaster</button>
+        <div id="ticketmasterResult" class="result" style="display: none;"></div>
+        <div id="ticketmasterResults"></div>
+        
+        <!-- Alternative: SeatGeek API -->
+        <div class="api-header">
+            <h3>SeatGeek API (Alternative)</h3>
+            <span id="seatgeekStatus" class="api-status status-untested">UNTESTED</span>
+        </div>
+        <p><strong>Free Tier:</strong> 1000 requests/day | <a href="https://seatgeek.com/account/develop" target="_blank">Get API Key</a></p>
+        <input type="text" id="seatgeekKey" placeholder="Enter your SeatGeek API key" value="YOUR_SEATGEEK_API_KEY">
+        <button onclick="testSeatGeek()">🧪 Test SeatGeek</button>
+        <div id="seatgeekResult" class="result" style="display: none;"></div>
+        <div id="seatgeekResults"></div>
+    </div>
+
+    <div class="test-section">
+        <div class="api-header">
+            <h2>📍 Geocoding API</h2>
+        </div>
+        
+        <!-- OpenCage API -->
+        <div class="api-header">
+            <h3>OpenCage Data API</h3>
+            <span id="opencageStatus" class="api-status status-untested">UNTESTED</span>
+        </div>
+        <p><strong>Free Tier:</strong> 2500 requests/day | <a href="https://opencagedata.com/" target="_blank">Get API Key</a></p>
+        <input type="text" id="opencageKey" placeholder="Enter your OpenCage API key" value="YOUR_OPENCAGE_API_KEY">
+        <button onclick="testOpenCage()">🧪 Test OpenCage</button>
+        <div id="opencageResult" class="result" style="display: none;"></div>
+        <div id="opencageResults"></div>
+    </div>
+
+    <script>
+        let testResults = {
+            gnews: { status: 'untested', success: false, message: '' },
+            mediaStack: { status: 'untested', success: false, message: '' },
+            newsData: { status: 'untested', success: false, message: '' },
+            eventbrite: { status: 'untested', success: false, message: '' },
+            ticketmaster: { status: 'untested', success: false, message: '' },
+            seatgeek: { status: 'untested', success: false, message: '' },
+            opencage: { status: 'untested', success: false, message: '' }
+        };
+
+        function updateStatus(apiName, status, success = false, message = '') {
+            const statusElement = document.getElementById(`${apiName}Status`);
+            statusElement.textContent = status.toUpperCase();
+            statusElement.className = `api-status status-${status}`;
+            
+            testResults[apiName] = { status, success, message };
+            updateSummary();
+        }
+
+        function updateSummary() {
+            const summary = document.getElementById('testSummary');
+            const total = Object.keys(testResults).length;
+            const successful = Object.values(testResults).filter(r => r.success).length;
+            const failed = Object.values(testResults).filter(r => r.status === 'error').length;
+            const untested = Object.values(testResults).filter(r => r.status === 'untested').length;
+            
+            summary.innerHTML = `
+                <strong>Total APIs:</strong> ${total} | 
+                <strong>✅ Working:</strong> ${successful} | 
+                <strong>❌ Failed:</strong> ${failed} | 
+                <strong>⏳ Untested:</strong> ${untested}
+            `;
+        }
+
+        function showResult(elementId, message, type = 'info') {
+            const result = document.getElementById(elementId);
+            result.textContent = message;
+            result.className = `result ${type}`;
+            result.style.display = 'block';
+        }
+
+        function displayNews(containerId, articles, apiName) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = '';
+            
+            if (!articles || articles.length === 0) {
+                container.innerHTML = '<p>No articles found.</p>';
+                return;
+            }
+            
+            articles.slice(0, 3).forEach(article => {
+                const newsItem = document.createElement('div');
+                newsItem.className = 'news-item';
+                newsItem.innerHTML = `
+                    <div class="item-title">${article.title}</div>
+                    <div class="item-meta">${article.source?.name || 'Unknown'} • ${new Date(article.publishedAt).toLocaleDateString()}</div>
+                    <p>${article.description}</p>
+                    <a href="${article.url}" target="_blank">Read more</a>
+                `;
+                container.appendChild(newsItem);
+            });
+        }
+
+        function displayEvents(containerId, events) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = '';
+            
+            if (!events || events.length === 0) {
+                container.innerHTML = '<p>No events found.</p>';
+                return;
+            }
+            
+            events.slice(0, 3).forEach(event => {
+                const eventItem = document.createElement('div');
+                eventItem.className = 'event-item';
+                eventItem.innerHTML = `
+                    <div class="item-title">${event.name?.text || event.name}</div>
+                    <div class="item-meta">${event.venue?.name || 'Unknown venue'} • ${new Date(event.start?.local || event.start).toLocaleDateString()}</div>
+                    <p>${event.description?.text || event.description}</p>
+                    <a href="${event.url}" target="_blank">View event</a>
+                `;
+                container.appendChild(eventItem);
+            });
+        }
+
+        // GNews API Test
+        async function testGNews() {
+            const apiKey = document.getElementById('gnewsKey').value.trim();
+            
+            if (!apiKey) {
+                showResult('gnewsResult', '❌ Please enter your GNews API key first', 'error');
+                updateStatus('gnews', 'error', false, 'No API key provided');
+                return;
+            }
+
+            updateStatus('gnews', 'loading');
+            showResult('gnewsResult', '🔄 Testing GNews API...', 'info');
+
+            try {
+                const response = await fetch(`https://gnews.io/api/v4/search?q=New York&lang=en&country=us&max=5&apikey=${apiKey}`);
+                const data = await response.json();
+                
+                if (response.ok && data.articles) {
+                    showResult('gnewsResult', `✅ SUCCESS! GNews API is working.\n\nResponse Status: ${response.status}\nArticles Found: ${data.articles.length}`, 'success');
+                    displayNews('gnewsResults', data.articles, 'gnews');
+                    updateStatus('gnews', 'success', true, `Found ${data.articles.length} articles`);
+                } else {
+                    showResult('gnewsResult', `❌ ERROR: ${response.status} ${response.statusText}\n\nError Details:\n${JSON.stringify(data, null, 2)}`, 'error');
+                    updateStatus('gnews', 'error', false, `Error: ${response.status}`);
+                }
+            } catch (error) {
+                showResult('gnewsResult', `❌ NETWORK ERROR: ${error.message}`, 'error');
+                updateStatus('gnews', 'error', false, `Network error: ${error.message}`);
+            }
+        }
+
+        // MediaStack API Test
+        async function testMediaStack() {
+            const apiKey = document.getElementById('mediaStackKey').value.trim();
+            
+            if (!apiKey) {
+                showResult('mediaStackResult', '❌ Please enter your MediaStack API key first', 'error');
+                updateStatus('mediaStack', 'error', false, 'No API key provided');
+                return;
+            }
+
+            updateStatus('mediaStack', 'loading');
+            showResult('mediaStackResult', '🔄 Testing MediaStack API...', 'info');
+
+            try {
+                const response = await fetch(`http://api.mediastack.com/v1/news?access_key=${apiKey}&keywords=New York&languages=en&limit=5`);
+                const data = await response.json();
+                
+                if (response.ok && data.data) {
+                    showResult('mediaStackResult', `✅ SUCCESS! MediaStack API is working.\n\nResponse Status: ${response.status}\nArticles Found: ${data.data.length}`, 'success');
+                    displayNews('mediaStackResults', data.data, 'mediaStack');
+                    updateStatus('mediaStack', 'success', true, `Found ${data.data.length} articles`);
+                } else {
+                    showResult('mediaStackResult', `❌ ERROR: ${response.status} ${response.statusText}\n\nError Details:\n${JSON.stringify(data, null, 2)}`, 'error');
+                    updateStatus('mediaStack', 'error', false, `Error: ${response.status}`);
+                }
+            } catch (error) {
+                showResult('mediaStackResult', `❌ NETWORK ERROR: ${error.message}`, 'error');
+                updateStatus('mediaStack', 'error', false, `Network error: ${error.message}`);
+            }
+        }
+
+        // NewsData.io API Test
+        async function testNewsData() {
+            const apiKey = document.getElementById('newsDataKey').value.trim();
+            
+            if (!apiKey) {
+                showResult('newsDataResult', '❌ Please enter your NewsData.io API key first', 'error');
+                updateStatus('newsData', 'error', false, 'No API key provided');
+                return;
+            }
+
+            updateStatus('newsData', 'loading');
+            showResult('newsDataResult', '🔄 Testing NewsData.io API...', 'info');
+
+            try {
+                const response = await fetch(`https://newsdata.io/api/1/news?apikey=${apiKey}&q=New York&language=en&size=5`);
+                const data = await response.json();
+                
+                if (response.ok && data.results) {
+                    showResult('newsDataResult', `✅ SUCCESS! NewsData.io API is working.\n\nResponse Status: ${response.status}\nArticles Found: ${data.results.length}`, 'success');
+                    displayNews('newsDataResults', data.results, 'newsData');
+                    updateStatus('newsData', 'success', true, `Found ${data.results.length} articles`);
+                } else {
+                    showResult('newsDataResult', `❌ ERROR: ${response.status} ${response.statusText}\n\nError Details:\n${JSON.stringify(data, null, 2)}`, 'error');
+                    updateStatus('newsData', 'error', false, `Error: ${response.status}`);
+                }
+            } catch (error) {
+                showResult('newsDataResult', `❌ NETWORK ERROR: ${error.message}`, 'error');
+                updateStatus('newsData', 'error', false, `Network error: ${error.message}`);
+            }
+        }
+
+        // Eventbrite API Test
+        async function testEventbrite() {
+            const apiKey = document.getElementById('eventbriteKey').value.trim();
+            
+            if (!apiKey || apiKey === 'YOUR_EVENTBRITE_API_KEY') {
+                showResult('eventbriteResult', '❌ Please enter your Eventbrite Private Token first\n\nNote: Eventbrite requires a Private Token, not a regular API key.\nGet it from: https://www.eventbrite.com/platform/api-keys', 'error');
+                updateStatus('eventbrite', 'error', false, 'No Private Token provided');
+                return;
+            }
+
+            updateStatus('eventbrite', 'loading');
+            showResult('eventbriteResult', '🔄 Testing Eventbrite API...\n\nNote: Eventbrite API may have CORS restrictions on localhost', 'info');
+
+            try {
+                // Try with proper headers for Eventbrite
+                const response = await fetch(`https://www.eventbriteapi.com/v3/events/search/?location.address=New York&expand=venue`, {
+                    headers: {
+                        'Authorization': `Bearer ${apiKey}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                const data = await response.json();
+                
+                if (response.ok && data.events) {
+                    showResult('eventbriteResult', `✅ SUCCESS! Eventbrite API is working.\n\nResponse Status: ${response.status}\nEvents Found: ${data.events.length}`, 'success');
+                    displayEvents('eventbriteResults', data.events);
+                    updateStatus('eventbrite', 'success', true, `Found ${data.events.length} events`);
+                } else {
+                    showResult('eventbriteResult', `❌ ERROR: ${response.status} ${response.statusText}\n\nError Details:\n${JSON.stringify(data, null, 2)}\n\nCommon Issues:\n- CORS restrictions on localhost\n- Invalid Private Token\n- Rate limiting`, 'error');
+                    updateStatus('eventbrite', 'error', false, `Error: ${response.status}`);
+                }
+            } catch (error) {
+                showResult('eventbriteResult', `❌ NETWORK ERROR: ${error.message}\n\nThis is likely due to CORS restrictions.\nEventbrite API doesn't work well with localhost.`, 'error');
+                updateStatus('eventbrite', 'error', false, `Network error: ${error.message}`);
+            }
+        }
+
+        // OpenCage API Test
+        async function testOpenCage() {
+            const apiKey = document.getElementById('opencageKey').value.trim();
+            
+            if (!apiKey || apiKey === 'YOUR_OPENCAGE_API_KEY') {
+                showResult('opencageResult', '❌ Please enter your OpenCage API key first', 'error');
+                updateStatus('opencage', 'error', false, 'No API key provided');
+                return;
+            }
+
+            updateStatus('opencage', 'loading');
+            showResult('opencageResult', '🔄 Testing OpenCage API...', 'info');
+
+            try {
+                const response = await fetch(`https://api.opencagedata.com/geocode/v1/json?q=New York&key=${apiKey}`);
+                const data = await response.json();
+                
+                if (response.ok && data.results) {
+                    showResult('opencageResult', `✅ SUCCESS! OpenCage API is working.\n\nResponse Status: ${response.status}\nResults Found: ${data.results.length}`, 'success');
+                    
+                    const container = document.getElementById('opencageResults');
+                    container.innerHTML = '';
+                    
+                    data.results.slice(0, 3).forEach(result => {
+                        const resultItem = document.createElement('div');
+                        resultItem.className = 'news-item';
+                        resultItem.innerHTML = `
+                            <div class="item-title">${result.formatted}</div>
+                            <div class="item-meta">Lat: ${result.geometry.lat}, Lng: ${result.geometry.lng}</div>
+                            <p>Confidence: ${result.confidence}</p>
+                        `;
+                        container.appendChild(resultItem);
+                    });
+                    
+                    updateStatus('opencage', 'success', true, `Found ${data.results.length} results`);
+                } else {
+                    showResult('opencageResult', `❌ ERROR: ${response.status} ${response.statusText}\n\nError Details:\n${JSON.stringify(data, null, 2)}`, 'error');
+                    updateStatus('opencage', 'error', false, `Error: ${response.status}`);
+                }
+            } catch (error) {
+                showResult('opencageResult', `❌ NETWORK ERROR: ${error.message}`, 'error');
+                updateStatus('opencage', 'error', false, `Network error: ${error.message}`);
+            }
+        }
+
+        // Ticketmaster API Test
+        async function testTicketmaster() {
+            const apiKey = document.getElementById('ticketmasterKey').value.trim();
+            
+            if (!apiKey || apiKey === 'YOUR_TICKETMASTER_API_KEY') {
+                showResult('ticketmasterResult', '❌ Please enter your Ticketmaster API key first', 'error');
+                updateStatus('ticketmaster', 'error', false, 'No API key provided');
+                return;
+            }
+
+            updateStatus('ticketmaster', 'loading');
+            showResult('ticketmasterResult', '🔄 Testing Ticketmaster API...', 'info');
+
+            try {
+                const response = await fetch(`https://app.ticketmaster.com/discovery/v2/events.json?city=New York&apikey=${apiKey}&size=5`);
+                const data = await response.json();
+                
+                if (response.ok && data._embedded && data._embedded.events) {
+                    showResult('ticketmasterResult', `✅ SUCCESS! Ticketmaster API is working.\n\nResponse Status: ${response.status}\nEvents Found: ${data._embedded.events.length}`, 'success');
+                    displayTicketmasterEvents('ticketmasterResults', data._embedded.events);
+                    updateStatus('ticketmaster', 'success', true, `Found ${data._embedded.events.length} events`);
+                } else {
+                    showResult('ticketmasterResult', `❌ ERROR: ${response.status} ${response.statusText}\n\nError Details:\n${JSON.stringify(data, null, 2)}`, 'error');
+                    updateStatus('ticketmaster', 'error', false, `Error: ${response.status}`);
+                }
+            } catch (error) {
+                showResult('ticketmasterResult', `❌ NETWORK ERROR: ${error.message}`, 'error');
+                updateStatus('ticketmaster', 'error', false, `Network error: ${error.message}`);
+            }
+        }
+
+        // SeatGeek API Test
+        async function testSeatGeek() {
+            const apiKey = document.getElementById('seatgeekKey').value.trim();
+            
+            if (!apiKey || apiKey === 'YOUR_SEATGEEK_API_KEY') {
+                showResult('seatgeekResult', '❌ Please enter your SeatGeek API key first', 'error');
+                updateStatus('seatgeek', 'error', false, 'No API key provided');
+                return;
+            }
+
+            updateStatus('seatgeek', 'loading');
+            showResult('seatgeekResult', '🔄 Testing SeatGeek API...', 'info');
+
+            try {
+                const response = await fetch(`https://api.seatgeek.com/2/events?venue.city=New York&client_id=${apiKey}&per_page=5`);
+                const data = await response.json();
+                
+                if (response.ok && data.events) {
+                    showResult('seatgeekResult', `✅ SUCCESS! SeatGeek API is working.\n\nResponse Status: ${response.status}\nEvents Found: ${data.events.length}`, 'success');
+                    displaySeatGeekEvents('seatgeekResults', data.events);
+                    updateStatus('seatgeek', 'success', true, `Found ${data.events.length} events`);
+                } else {
+                    showResult('seatgeekResult', `❌ ERROR: ${response.status} ${response.statusText}\n\nError Details:\n${JSON.stringify(data, null, 2)}`, 'error');
+                    updateStatus('seatgeek', 'error', false, `Error: ${response.status}`);
+                }
+            } catch (error) {
+                showResult('seatgeekResult', `❌ NETWORK ERROR: ${error.message}`, 'error');
+                updateStatus('seatgeek', 'error', false, `Network error: ${error.message}`);
+            }
+        }
+
+        // Display functions for alternative event APIs
+        function displayTicketmasterEvents(containerId, events) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = '';
+            
+            if (!events || events.length === 0) {
+                container.innerHTML = '<p>No events found.</p>';
+                return;
+            }
+            
+            events.slice(0, 3).forEach(event => {
+                const eventItem = document.createElement('div');
+                eventItem.className = 'event-item';
+                eventItem.innerHTML = `
+                    <div class="item-title">${event.name}</div>
+                    <div class="item-meta">${event._embedded?.venues?.[0]?.name || 'Unknown venue'} • ${new Date(event.dates?.start?.localDate).toLocaleDateString()}</div>
+                    <p>${event.classifications?.[0]?.segment?.name || 'Event'}</p>
+                    <a href="${event.url}" target="_blank">View event</a>
+                `;
+                container.appendChild(eventItem);
+            });
+        }
+
+        function displaySeatGeekEvents(containerId, events) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = '';
+            
+            if (!events || events.length === 0) {
+                container.innerHTML = '<p>No events found.</p>';
+                return;
+            }
+            
+            events.slice(0, 3).forEach(event => {
+                const eventItem = document.createElement('div');
+                eventItem.className = 'event-item';
+                eventItem.innerHTML = `
+                    <div class="item-title">${event.title}</div>
+                    <div class="item-meta">${event.venue?.name || 'Unknown venue'} • ${new Date(event.datetime_local).toLocaleDateString()}</div>
+                    <p>${event.type}</p>
+                    <a href="${event.url}" target="_blank">View event</a>
+                `;
+                container.appendChild(eventItem);
+            });
+        }
+
+        // Test All News APIs
+        async function testAllNewsAPIs() {
+            await testGNews();
+            await new Promise(resolve => setTimeout(resolve, 1000));
+            await testMediaStack();
+            await new Promise(resolve => setTimeout(resolve, 1000));
+            await testNewsData();
+        }
+
+        // Initialize
+        window.addEventListener('load', () => {
+            updateSummary();
+        });
+    </script>
+</body>
+</html>

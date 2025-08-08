@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Debug - Local News PWA</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .debug-section {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 5px;
+        }
+        button:hover { background: #0056b3; }
+        .result {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 4px;
+            margin: 10px 0;
+            font-family: monospace;
+            white-space: pre-wrap;
+            font-size: 12px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .error { background: #f8d7da; color: #721c24; }
+        .success { background: #d4edda; color: #155724; }
+        .info { background: #d1ecf1; color: #0c5460; }
+    </style>
+</head>
+<body>
+    <h1>🐛 Debug - Local News PWA</h1>
+    
+    <div class="debug-section">
+        <h2>🔧 Config Test</h2>
+        <button onclick="testConfig()">Test Config Loading</button>
+        <div id="configResult" class="result" style="display: none;"></div>
+    </div>
+
+    <div class="debug-section">
+        <h2>📰 News API Test</h2>
+        <button onclick="testGNews()">Test GNews API</button>
+        <button onclick="testMediaStack()">Test MediaStack API</button>
+        <button onclick="testNewsData()">Test NewsData API</button>
+        <div id="newsResult" class="result" style="display: none;"></div>
+    </div>
+
+    <div class="debug-section">
+        <h2>🎯 App Test</h2>
+        <button onclick="testApp()">Test App Functions</button>
+        <div id="appResult" class="result" style="display: none;"></div>
+    </div>
+
+    <script src="config.js"></script>
+    <script>
+        function showResult(elementId, message, type = 'info') {
+            const result = document.getElementById(elementId);
+            result.textContent = message;
+            result.className = `result ${type}`;
+            result.style.display = 'block';
+        }
+
+        function testConfig() {
+            try {
+                if (typeof CONFIG !== 'undefined') {
+                    showResult('configResult', `✅ CONFIG loaded successfully!\n\nStructure:\n${JSON.stringify(CONFIG, null, 2)}`, 'success');
+                } else {
+                    showResult('configResult', '❌ CONFIG not found!', 'error');
+                }
+            } catch (error) {
+                showResult('configResult', `❌ Config error: ${error.message}`, 'error');
+            }
+        }
+
+        async function testGNews() {
+            try {
+                showResult('newsResult', '🔄 Testing GNews API...', 'info');
+                
+                const params = new URLSearchParams({
+                    q: 'New York',
+                    lang: 'en',
+                    country: 'us',
+                    max: 5,
+                    apikey: CONFIG.NEWS_APIS.GNEWS.KEY
+                });
+                
+                const response = await fetch(`${CONFIG.NEWS_APIS.GNEWS.BASE_URL}?${params}`);
+                const data = await response.json();
+                
+                if (response.ok && data.articles) {
+                    showResult('newsResult', `✅ GNews API Success!\n\nStatus: ${response.status}\nArticles: ${data.articles.length}\n\nFirst Article:\n${JSON.stringify(data.articles[0], null, 2)}`, 'success');
+                } else {
+                    showResult('newsResult', `❌ GNews API Error: ${response.status}\n\n${JSON.stringify(data, null, 2)}`, 'error');
+                }
+            } catch (error) {
+                showResult('newsResult', `❌ GNews API Error: ${error.message}`, 'error');
+            }
+        }
+
+        async function testMediaStack() {
+            try {
+                showResult('newsResult', '🔄 Testing MediaStack API...', 'info');
+                
+                const params = new URLSearchParams({
+                    keywords: 'New York',
+                    languages: 'en',
+                    limit: 5,
+                    access_key: CONFIG.NEWS_APIS.MEDIASTACK.KEY
+                });
+                
+                const response = await fetch(`${CONFIG.NEWS_APIS.MEDIASTACK.BASE_URL}?${params}`);
+                const data = await response.json();
+                
+                if (response.ok && data.data) {
+                    showResult('newsResult', `✅ MediaStack API Success!\n\nStatus: ${response.status}\nArticles: ${data.data.length}\n\nFirst Article:\n${JSON.stringify(data.data[0], null, 2)}`, 'success');
+                } else {
+                    showResult('newsResult', `❌ MediaStack API Error: ${response.status}\n\n${JSON.stringify(data, null, 2)}`, 'error');
+                }
+            } catch (error) {
+                showResult('newsResult', `❌ MediaStack API Error: ${error.message}`, 'error');
+            }
+        }
+
+        async function testNewsData() {
+            try {
+                showResult('newsResult', '🔄 Testing NewsData API...', 'info');
+                
+                const params = new URLSearchParams({
+                    q: 'New York',
+                    language: 'en',
+                    size: 5,
+                    apikey: CONFIG.NEWS_APIS.NEWSDATA.KEY
+                });
+                
+                const response = await fetch(`${CONFIG.NEWS_APIS.NEWSDATA.BASE_URL}?${params}`);
+                const data = await response.json();
+                
+                if (response.ok && data.results) {
+                    showResult('newsResult', `✅ NewsData API Success!\n\nStatus: ${response.status}\nArticles: ${data.results.length}\n\nFirst Article:\n${JSON.stringify(data.results[0], null, 2)}`, 'success');
+                } else {
+                    showResult('newsResult', `❌ NewsData API Error: ${response.status}\n\n${JSON.stringify(data, null, 2)}`, 'error');
+                }
+            } catch (error) {
+                showResult('newsResult', `❌ NewsData API Error: ${error.message}`, 'error');
+            }
+        }
+
+        function testApp() {
+            try {
+                // Test if the app class can be instantiated
+                if (typeof LocalNewsApp !== 'undefined') {
+                    showResult('appResult', '✅ LocalNewsApp class found!', 'success');
+                } else {
+                    showResult('appResult', '❌ LocalNewsApp class not found! Check if app.js is loaded.', 'error');
+                }
+            } catch (error) {
+                showResult('appResult', `❌ App test error: ${error.message}`, 'error');
+            }
+        }
+
+        // Auto-run config test on load
+        window.addEventListener('load', () => {
+            testConfig();
+        });
+    </script>
+</body>
+</html>

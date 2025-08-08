@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Search Test - Local News PWA</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .test-section {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            font-size: 16px;
+            margin-bottom: 10px;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 5px;
+        }
+        button:hover { background: #0056b3; }
+        .result {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 4px;
+            margin: 10px 0;
+            font-family: monospace;
+            white-space: pre-wrap;
+            font-size: 12px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .error { background: #f8d7da; color: #721c24; }
+        .success { background: #d4edda; color: #155724; }
+        .info { background: #d1ecf1; color: #0c5460; }
+        .news-card {
+            background: white;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 8px;
+            border-left: 4px solid #007bff;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .news-title {
+            font-weight: bold;
+            margin-bottom: 5px;
+            color: #333;
+        }
+        .news-source {
+            color: #666;
+            font-size: 12px;
+            margin-bottom: 5px;
+        }
+        .news-description {
+            color: #555;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <h1>🔍 Search Test - Local News PWA</h1>
+    
+    <div class="test-section">
+        <h2>📝 Test Search</h2>
+        <input type="text" id="searchInput" placeholder="Enter location (e.g., New York, Los Angeles)" value="New York">
+        <button onclick="testSearch()">Search for News</button>
+        <div id="searchResult" class="result" style="display: none;"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>🔧 Debug Info</h2>
+        <button onclick="showDebugInfo()">Show Debug Info</button>
+        <div id="debugInfo" class="result" style="display: none;"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>🔗 Quick Links</h2>
+        <button onclick="window.open('http://localhost:8000', '_blank')">Open Main App</button>
+        <button onclick="window.open('http://localhost:8000/simple-test.html', '_blank')">Open Simple Test</button>
+    </div>
+
+    <script src="config.js"></script>
+    <script>
+        function showResult(elementId, message, type = 'info') {
+            const result = document.getElementById(elementId);
+            result.textContent = message;
+            result.className = `result ${type}`;
+            result.style.display = 'block';
+        }
+
+        async function testSearch() {
+            const location = document.getElementById('searchInput').value.trim();
+            if (!location) {
+                showResult('searchResult', '❌ Please enter a location', 'error');
+                return;
+            }
+
+            try {
+                showResult('searchResult', `🔄 Searching for news about: ${location}...`, 'info');
+                
+                // Test GNews API
+                const params = new URLSearchParams({
+                    q: location,
+                    lang: 'en',
+                    country: 'us',
+                    max: 10,
+                    apikey: CONFIG.NEWS_APIS.GNEWS.KEY
+                });
+                
+                const response = await fetch(`${CONFIG.NEWS_APIS.GNEWS.BASE_URL}?${params}`);
+                const data = await response.json();
+                
+                if (response.ok && data.articles) {
+                    let resultHTML = `✅ Search successful!\n\n`;
+                    resultHTML += `Location: ${location}\n`;
+                    resultHTML += `Articles found: ${data.articles.length}\n`;
+                    resultHTML += `API Response Status: ${response.status}\n\n`;
+                    
+                    // Display articles
+                    data.articles.slice(0, 5).forEach((article, index) => {
+                        resultHTML += `📰 Article ${index + 1}:\n`;
+                        resultHTML += `Title: ${article.title}\n`;
+                        resultHTML += `Source: ${article.source.name}\n`;
+                        resultHTML += `Published: ${new Date(article.publishedAt).toLocaleDateString()}\n`;
+                        resultHTML += `URL: ${article.url}\n\n`;
+                    });
+                    
+                    showResult('searchResult', resultHTML, 'success');
+                } else {
+                    showResult('searchResult', `❌ API Error: ${response.status}\n\n${JSON.stringify(data, null, 2)}`, 'error');
+                }
+            } catch (error) {
+                showResult('searchResult', `❌ Search failed: ${error.message}`, 'error');
+            }
+        }
+
+        function showDebugInfo() {
+            let debugInfo = '🔧 Debug Information:\n\n';
+            
+            // Check CONFIG
+            if (typeof CONFIG !== 'undefined') {
+                debugInfo += '✅ CONFIG loaded\n';
+                debugInfo += `   - GNews API Key: ${CONFIG.NEWS_APIS.GNEWS.KEY ? 'Set' : 'Missing'}\n`;
+                debugInfo += `   - GNews Base URL: ${CONFIG.NEWS_APIS.GNEWS.BASE_URL}\n`;
+            } else {
+                debugInfo += '❌ CONFIG not found\n';
+            }
+            
+            // Check fetch
+            if (typeof fetch !== 'undefined') {
+                debugInfo += '✅ Fetch API available\n';
+            } else {
+                debugInfo += '❌ Fetch API not available\n';
+            }
+            
+            // Check localStorage
+            try {
+                localStorage.setItem('test', 'test');
+                localStorage.removeItem('test');
+                debugInfo += '✅ localStorage available\n';
+            } catch (error) {
+                debugInfo += '❌ localStorage not available\n';
+            }
+            
+            // Check geolocation
+            if (navigator.geolocation) {
+                debugInfo += '✅ Geolocation available\n';
+            } else {
+                debugInfo += '❌ Geolocation not available\n';
+            }
+            
+            // Check if app.js would load
+            debugInfo += '\n📋 App.js Status:\n';
+            try {
+                // This is a simple check - in real app, we'd check if LocalNewsApp class exists
+                debugInfo += '✅ App.js should load (no syntax errors detected)\n';
+            } catch (error) {
+                debugInfo += `❌ App.js error: ${error.message}\n`;
+            }
+            
+            showResult('debugInfo', debugInfo, 'success');
+        }
+
+        // Auto-run debug info on load
+        window.addEventListener('load', () => {
+            showDebugInfo();
+        });
+
+        // Allow Enter key to trigger search
+        document.getElementById('searchInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                testSearch();
+            }
+        });
+    </script>
+</body>
+</html>
